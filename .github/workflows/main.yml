@@ -10,6 +10,7 @@ on:
       - dev
       - gd
       - gd-test
+
 jobs:
   push:
     runs-on: ubuntu-latest
@@ -30,7 +31,7 @@ jobs:
       - name: Install prerequisites
         run: |
           apt update
-          apt install -y software-properties-common
+          apt install -y software-properties-common unzip git
           add-apt-repository ppa:deadsnakes/ppa -y
           apt install -y python3.8 python3.8-dev python3-pip
 
@@ -39,65 +40,72 @@ jobs:
         with:
           python-version: '3.8'
           update-environment: true
-          cache: 'pipenv'
 
       - name: Check open_driver config
         id: check_driver
         run: |
           echo "OPEN_DRIVER=$(python -c '
           try:
-            from utils.config import config
-            open_driver = config.open_driver
+          from utils.config import config
+          open_driver = config.open_driver
           except:
-            open_driver = False
+          open_driver = False
           print(open_driver)')" >> $GITHUB_ENV
+
       - name: Check open_ffmpeg config
         id: check_ffmpeg
         run: |
           echo "OPEN_FFMPEG=$(python -c '
           try:
-            from utils.config import config
-            open_ffmpeg = config.open_ffmpeg
+          from utils.config import config
+          open_ffmpeg = config.open_ffmpeg
           except:
-            open_ffmpeg = False
+          open_ffmpeg = False
           print(open_ffmpeg)')" >> $GITHUB_ENV
+
       - name: Set up Chrome
         if: env.OPEN_DRIVER == 'True' || env.OPEN_DRIVER == 'true'
         uses: browser-actions/setup-chrome@latest
         with:
           chrome-version: stable
+
       - name: Download chrome driver
         if: env.OPEN_DRIVER == 'True' || env.OPEN_DRIVER == 'true'
         uses: nanasess/setup-chromedriver@master
+
       - name: Install FFmpeg
         if: env.OPEN_FFMPEG == 'True' || env.OPEN_FFMPEG == 'true'
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+        run: apt-get update && apt-get install -y ffmpeg
+
       - name: Install pipenv
-        run: pip3 install --user pipenv
+        run: pip3 install pipenv
+
       - name: Install dependecies
         run: pipenv --python 3.8 && pipenv install
+
       - name: Build
         run: pipenv run build
+
       - name: Commit and push if changed
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
           git diff
           final_file=$(python -c '
-          try: 
-            from utils.config import config
-            final_file = config.final_file
-          except: 
-            final_file = "output/result.txt"
+          try:
+          from utils.config import config
+          final_file = config.final_file
+          except:
+          final_file = "output/result.txt"
           print(final_file)')
           final_m3u_file=$(python -c '
-          try: 
-            from utils.config import config
-            import os
-            final_file = config.final_file
-            final_m3u_file = os.path.splitext(final_file)[0] + ".m3u"
-          except: 
-            final_m3u_file = "output/result.m3u"
+          try:
+          from utils.config import config
+          import os
+          final_file = config.final_file
+          final_m3u_file = os.path.splitext(final_file)[0] + ".m3u"
+          except:
+          final_m3u_file = "output/result.m3u"
           print(final_m3u_file)')
           if [[ -f "$final_file" ]]; then
             git add -f "$final_file"
@@ -123,3 +131,4 @@ jobs:
             git commit -m "Github Action Auto Updated"
             git push --force
           fi
+
