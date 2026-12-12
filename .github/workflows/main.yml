@@ -12,24 +12,35 @@ on:
       - gd-test
 jobs:
   push:
-    runs-on: ${{ matrix.operating-system }}
+    runs-on: ubuntu-latest
+    container: ubuntu:20.04
     timeout-minutes: 120
     strategy:
       matrix:
-        operating-system: ['ubuntu-latest']
+        operating-system: ['ubuntu-20.04']
     steps:
       - name: Set branch name
         id: vars
         run: echo "BRANCH_NAME=${{ github.repository_owner == 'Guovin' && 'gd' || 'master' }}" >> $GITHUB_ENV
-      - uses: actions/checkout@v3
+
+      - uses: actions/checkout@v4
         with:
           ref: ${{ env.BRANCH_NAME }}
+
+      - name: Install prerequisites
+        run: |
+          apt update
+          apt install -y software-properties-common
+          add-apt-repository ppa:deadsnakes/ppa -y
+          apt install -y python3.8 python3.8-dev python3-pip
+
       - name: Run with setup-python 3.8
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
           python-version: '3.8'
           update-environment: true
           cache: 'pipenv'
+
       - name: Check open_driver config
         id: check_driver
         run: |
